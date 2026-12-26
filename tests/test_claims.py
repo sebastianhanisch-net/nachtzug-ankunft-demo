@@ -35,9 +35,10 @@ def test_voreinstellung_ist_die_beschriebene():
 def test_saegezahn():
     ps, w = kurve(Settings(), 0)
     by = dict(zip(ps.tolist(), w.tolist()))
-    assert [_r(by[p]) for p in (415, 425, 426, 461, 485)] == [27.0, 35.2, 64.2, 38.6, 125.2]
+    assert [_r(by[p]) for p in (415, 425, 426, 461, 485, 486)] == [27.0, 35.2, 64.2, 38.6, 125.2, 244.2]
     tal = min(range(436, 481), key=lambda p: by[p])
     assert uhr(tal) == "7:41"
+    assert all(by[p + 1] < by[p] for p in range(426, 461)) and all(by[p + 1] > by[p] for p in range(461, 485))   # erst fallend, dann steigend
 
 
 def test_standardfall():
@@ -86,6 +87,7 @@ def test_hilfetexte_der_presets():
 
 def test_raster_von_540_faellen():
     faelle, treffer, rest, schlechter = 0, 0, [], 0
+    verschieden = {}
     for takt in C.TAKT_OPTIONEN:
         for c in range(0, 60, 5):
             for mu in (3, 10, 20, 40, 60):
@@ -93,12 +95,14 @@ def test_raster_von_540_faellen():
                     s = Scenario(takt=takt, c=c, mu=float(mu), g=g)
                     o = A.optimum(s)
                     faelle += 1
+                    verschieden[(takt, c % takt, mu, g)] = A.abfahrt(o.p, takt, c) - o.p == C.MT
                     if A.abfahrt(o.p, takt, c) - o.p == C.MT:
                         treffer += 1
                     else:
                         rest.append((takt, g, o.rho, A.abfahrt(o.p, takt, c) - o.p > C.MT))
                     schlechter += o.kosten > A.praxis(s).kosten + 1e-9
     assert (faelle, treffer, len(rest), schlechter) == (540, 532, 8, 0)
+    assert (len(verschieden), len(verschieden) - sum(verschieden.values())) == (450, 4)   # Takt 30: Abfahrtsminute c und c + 30 sind gleich
     assert set(rest) == {(30, 0.6, 0, True)}
 
 
@@ -157,6 +161,14 @@ def test_lage_des_anschlusses():
 def test_reserve_ohne_preis():
     o = A.optimum(Scenario(g=0.0))
     assert o.rho == 180 and o.rand_rho
+    s = Scenario(c=0, mu=3.0, puenkt=0.1, g=0.0, frueh=0.0, schlaf=2.0, termingew=0.0, schlafende=480)   # Gegenbeispiel der README
+    o = A.optimum(s)
+    assert (o.rho, o.rand_rho, _r(o.kosten)) == (0, False, 27.3)
+    assert _r(float(A.tabelle(s, A.fenster(), np.array([180])).min())) == 30.0
+    # „allein reicht das nicht immer“: hinter dem Fenster ist es günstiger (10 statt 15), trotzdem steht die Reserve am Rasterende
+    s = Scenario(takt=120, c=45, mu=53.0, puenkt=0.6, g=0.0, frueh=2.0, schlaf=2.0, termingew=0.0, schlafende=405)
+    assert (A.kosten(A.fenster(), s).min(), A.kosten(np.arange(C.P_MAX + 1, C.P_MAX + 200), s).min()) == (15.0, 10.0)
+    assert A.optimum(s).rand_rho
 
 
 def _by(s):

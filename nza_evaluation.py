@@ -111,10 +111,13 @@ def praxis_hinweis(s: Scenario, praxis: A.Loesung, gem: A.Optimum) -> str:
         text += " Der Abstand zum Optimum kommt vor allem von Verspätungen, die hier den Termin treffen."
         # Das Optimum kann planmäßig genauso spät ankommen; dann liegt der Unterschied allein in der Reserve.
         anschluss = A.abfahrt(gem.p, s.takt, s.c)
-        if anschluss == A.abfahrt(praxis.p, s.takt, s.c):
+        if anschluss != A.abfahrt(praxis.p, s.takt, s.c):
+            reserve = f"{gem.rho} min" if gem.rho else "keine"
+            text += f" Das Optimum nimmt den Anschluss um {uhr(anschluss)} und hat {reserve} Reserve."
+        elif gem.rho:
             text += f" Das Optimum nimmt denselben Anschluss, hat aber {gem.rho} min Reserve gegen die Verspätung."
-        else:
-            text += f" Das Optimum nimmt den Anschluss um {uhr(anschluss)} und hat {gem.rho} min Reserve."
+        else:       # die Praxisankunft ist die späteste für diesen Anschluss, das Optimum liegt also davor
+            text += f" Das Optimum nimmt denselben Anschluss, kommt aber schon um {uhr(gem.p)} an und hat so mehr Puffer gegen die Verspätung."
     return text
 
 
@@ -134,9 +137,9 @@ def _praxis_satz(gem: A.Optimum, praxis: A.Loesung) -> str:
 
 def verdict_reserve(g: float, nur: A.Loesung, gem: A.Optimum, praxis: A.Loesung, hinweis: str = "") -> tuple[str, str]:
     """Kernfrage: Reserve oder frühere Ankunft? hinweis: Text aus praxis_hinweis."""
-    if g <= 0:
-        text = (f"Kostet die Reserve nichts, ist mehr Reserve nie schlechter: Es gibt kein Optimum. Angezeigt wird das Ende des Rasters "
-                f"({C.RHO_MAX} min) bei Planankunft {uhr(gem.p)}. Erst mit einem Preis je Reserveminute wird die Frage sinnvoll.")
+    if g <= 0 and gem.rho == C.RHO_MAX:
+        text = (f"Kostet die Reserve nichts, ist hier die größte Reserve des Rasters ({C.RHO_MAX} min) am günstigsten, bei Planankunft "
+                f"{uhr(gem.p)}. Das ist kein Optimum, sondern die Grenze des Suchbereichs. Erst mit einem Preis je Reserveminute wird die Frage sinnvoll.")
         if gem.gleichstaende:
             text += " Mehrere Ankünfte kosten dabei genau gleich viel; angezeigt ist die späteste."
         return "warning", text
@@ -146,8 +149,10 @@ def verdict_reserve(g: float, nur: A.Loesung, gem: A.Optimum, praxis: A.Loesung,
     praxis_satz = _praxis_satz(gem, praxis) + (f" {hinweis}" if hinweis else "")
     praxis_guenstiger = praxis.kosten - gem.kosten <= -GLEICH
     if gem.rho == 0:
+        warum = (" Selbst umsonst hilft Reserve hier nicht: Verspätungen schieben Ankünfte hinter das Planungsfenster, "
+                 "und dort ist es zum Teil günstiger." if g <= 0 else "")
         return "info", (f"Bei diesem Preis lohnt keine Reserve: Das Optimum ist eine Planankunft um **{uhr(gem.p)}** ohne Reserve "
-                        f"({zahl(gem.kosten)} Warteminuten je Fahrgast)." + praxis_satz)
+                        f"({zahl(gem.kosten)} Warteminuten je Fahrgast)." + warum + praxis_satz)
     kopf = "Reserve statt früherer Ankunft" if nur.p < gem.p else "Reserve und Ankunft gemeinsam"
     ersparnis = prozent_weniger(gem.kosten, nur.kosten)
     if nur.kosten - gem.kosten < GLEICH:
@@ -180,16 +185,28 @@ def verdict_zahn(gem: A.Optimum, takt: int, c: int) -> str:
     return f"Die optimale Ankunft liegt {abstand} min vor der Abfahrt um {uhr(abfahrt)}, also mit Puffer über die Mindestumsteigezeit ({C.MT} min) hinaus."
 
 
+def _preis_null(rows: list[dict]) -> str:
+    """Hinweis zu den Sweep-Tabellen bei Preis 0: Zeilen am Rasterende (kein Optimum) oder ohne Reserve."""
+    am_rand = sum(bool(r.get("rand")) for r in rows)
+    if am_rand == len(rows):
+        return PREIS_NULL
+    text = f"Bei Preis 0: In {len(rows) - am_rand} von {len(rows)} Zeilen ist eine Planankunft ohne Reserve am günstigsten"
+    if not am_rand:
+        return text + "."
+    uebrige = "der übrigen Zeile" if am_rand == 1 else f"den übrigen {am_rand}"
+    return text + f", in {uebrige} steht die Reserve am Rasterende (kein Optimum)."
+
+
 def verdict_lage(rows: list[dict], g: float) -> tuple[str, str]:
     """Sweep über das Schlafende: verschiebt sich die Lage des Optimums? g: eingestellter Reservepreis."""
     if g <= 0:
-        return "warning", PREIS_NULL
+        return "warning", _preis_null(rows)
     lagen = sorted({r["p"] for r in rows})
     paare = ", ".join(f"{uhr(r['wert'])} → {uhr(r['p'])}" for r in rows)
     if len(lagen) == 1:
         return "info", f"Bei den geprüften Werten bleibt die optimale Ankunft bei **{uhr(lagen[0])}** ({paare})."
-    text = (f"Die Lage des Optimums hängt an der Annahme „Schlaf endet“: Ankunft je Schlafende {paare}. "
-            "Je nach Schlafende ergibt sich eine andere Ankunft (nicht bei jeder Änderung); die Zahl ist kein Naturgesetz.")
+    text = (f"Die Lage des Optimums hängt an der Annahme „Schlaf endet“: Ankunft je Schlaf-Ende {paare}. "
+            "Je nach Schlaf-Ende ergibt sich eine andere Ankunft (nicht bei jeder Änderung); die Zahl ist kein Naturgesetz.")
     if any(r.get("gleich", 0) for r in rows):
         text += GLEICHSTAND_HINWEIS
     return "warning", text
@@ -198,7 +215,7 @@ def verdict_lage(rows: list[dict], g: float) -> tuple[str, str]:
 def verdict_mu(rows: list[dict], g: float) -> tuple[str, str]:
     """Sweep über die Länge der Verspätungen: bleibt die Ankunft, wächst die Reserve? g: eingestellter Reservepreis."""
     if g <= 0:
-        return "warning", PREIS_NULL
+        return "warning", _preis_null(rows)
     lagen = sorted({r["p"] for r in rows})
     erste, letzte = rows[0], rows[-1]
     zusatz = GLEICHSTAND_HINWEIS if len(lagen) > 1 and any(r.get("gleich", 0) for r in rows) else ""

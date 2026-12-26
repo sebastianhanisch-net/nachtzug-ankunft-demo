@@ -100,8 +100,8 @@ ANNAHMEN_MARKDOWN = """\
 
 **Bekannte Probleme und Unsicherheiten**
 
-- Die optimale Ankunft ist ein Ergebnis der Annahmen: Schlafende, Takt, Abfahrtsminute und Gewichte können die Uhrzeit ändern.
-- Bei Reservepreis 0 gibt es kein Optimum; dann zeigt die App das Ende des Rasters an und sagt das.
+- Die optimale Ankunft ist ein Ergebnis der Annahmen: Schlaf-Ende, Takt, Abfahrtsminute und Gewichte können die Uhrzeit ändern.
+- Bei Reservepreis 0 ist entweder die größte Reserve des Rasters am günstigsten (dann gibt es kein Optimum; die App zeigt das Ende des Rasters an und sagt das) oder gar keine Reserve. Das Zweite setzt voraus, dass die Verspätung Ankünfte hinter das Planungsfenster in günstigere Zeiten schiebt.
 - Die beste Verteilung im Tab „Wo im Zug?“ ist durch Tauschsuche gefunden, nicht als optimal bewiesen (mit Klippen ist das Problem nicht konvex).
 - Die Demo ist nur an erfundenen Beispielen geprüft.
 """

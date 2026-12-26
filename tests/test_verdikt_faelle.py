@@ -101,6 +101,17 @@ def test_hinweis_nennt_reserve_wenn_das_optimum_denselben_anschluss_nimmt():
     assert f"denselben Anschluss, hat aber {gem.rho} min Reserve" in ev.praxis_hinweis(s, praxis, gem)
 
 
+def test_hinweis_ohne_reserve_nennt_keine_null_minuten():
+    """Teure Reserve: Das Optimum hat keine und nimmt denselben Anschluss, dann liegt der Unterschied in der früheren Ankunft."""
+    s = Scenario(takt=120, c=45, mu=26.0, puenkt=0.1, g=2.0, frueh=4.0, schlaf=1.0, termingew=1.0, schlafende=465)
+    praxis, gem = A.praxis(s), A.optimum(s)
+    assert gem.rho == 0 and gem.p < praxis.p and A.abfahrt(gem.p, s.takt, s.c) == A.abfahrt(praxis.p, s.takt, s.c)
+    text = ev.praxis_hinweis(s, praxis, gem)
+    assert "0 min" not in text and f"kommt aber schon um {ev.uhr(gem.p)} an" in text
+    anderer = ev.praxis_hinweis(s, praxis, A.Optimum(gem.p - 120, 0, praxis.kosten - 100.0, False, False, 0))
+    assert "0 min" not in anderer
+
+
 def test_hinweis_ohne_termingewicht_behauptet_nicht_den_grund():
     s = Scenario(takt=120, c=30, termingew=0.0)
     text = ev.praxis_hinweis(s, A.praxis(s), A.optimum(s))
@@ -172,6 +183,21 @@ def test_preis_null_in_den_verdikten():
 def test_preis_null_zaehlt_gleiche_ankuenfte():
     o = A.optimum(Scenario(g=0.0, puenkt=1.0))       # 7:05 und 8:05 kosten beide genau 10
     assert o.p == 485 and o.gleichstaende == 1
+
+
+def test_preis_null_verspaetung_hinter_das_fenster_braucht_keine_reserve():
+    """Gegenbeispiel: Die Verspätung schiebt die Ankunft hinter 8:30 in günstigere Zeiten; dann ist auch umsonst keine Reserve am günstigsten."""
+    s, a, (kind, text) = _lauf(takt=60, c=0, mu=3, puenkt=10, g=0.0, frueh=0.0, schlaf=2.0, termingew=0.0, schlafende=480)
+    assert a.gemeinsam.kosten == pytest.approx(a.nur.kosten)                    # gemeinsam nie teurer als nur die Ankunft
+    assert (a.gemeinsam.rho, a.gemeinsam.rand_rho) == (0, False)
+    assert kind == "info" and "lohnt keine Reserve" in text and "kein Optimum" not in text and "hinter das Planungsfenster" in text
+    rows = ev.sweep(s, "mu", C.MU_SWEEP)
+    assert any(not r["rand"] for r in rows)
+    for fn in (ev.verdict_lage, ev.verdict_mu):
+        zeilen = rows if fn is ev.verdict_mu else ev.sweep(s, "schlafende", C.SCHLAFENDE_SWEEP)
+        _, sweep_text = fn(zeilen, 0.0)
+        ohne = sum(r["rho"] == 0 for r in zeilen)
+        assert f"In {ohne} von {len(zeilen)} Zeilen" in sweep_text
 
 
 def test_preis_null_in_der_app():

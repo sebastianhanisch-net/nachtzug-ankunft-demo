@@ -10,7 +10,7 @@ Schwester-Demo: [Nachtzug oder Flug: Was ist die Nacht wert?](https://github.com
 
 ## Warum dieses Problem
 
-Anders als bei Tageszügen ist hier auch „zu früh“ schlecht. Und die Kosten über der Ankunftszeit sind kein glatter Hügel, sondern ein **Sägezahn**: Kurz vor einem Anschluss ist die Wartezeit klein, eine Minute zu spät kostet eine ganze Taktperiode.
+Hier ist nicht nur „zu spät“ schlecht, sondern auch „zu früh“. Und die Kosten über der Ankunftszeit sind kein glatter Hügel, sondern ein **Sägezahn**: Kurz vor einem Anschluss ist die Wartezeit klein, eine Minute zu spät kostet eine ganze Taktperiode.
 
 ## Modell
 
@@ -20,7 +20,7 @@ Schlaf bis „Schlaf endet“, für Verspätung zum Termin um 9:00 (45 min Weite
 
 ## Methodik
 
-1. **Praxisregel:** Planankunft die Mindestumsteigezeit vor der ersten Abfahrt **nach** dem Schlafende (im Standardfall 7:05), keine Reserve. Eine Abfahrt genau am Schlafende zählt nicht.
+1. **Praxisregel:** Planankunft die Mindestumsteigezeit vor der ersten Abfahrt **nach** dem Schlaf-Ende (im Standardfall 7:05), keine Reserve. Eine Abfahrt genau am Schlaf-Ende zählt nicht.
 2. **Nur die Ankunft optimiert:** beste Planankunft im Fenster 5:30 bis 8:30, Reserve 0.
 3. **Ankunft und Reserve gemeinsam:** Planankunft und Reserve 0 bis 180 min, beides in 1-min-Schritten, mit exakter Erwartung. Bei Gleichstand gewinnt die kleinste Reserve, dann die späteste Ankunft; der Gleichstand wird gezählt.
 4. **Simulation** als Probe (100 000 gezogene Fahrten, SplitMix64).
@@ -33,18 +33,18 @@ Standardfall, falls nichts anderes steht: Stundentakt, Abfahrt bei Minute 15, 50
 
 | Frage | Befund |
 |---|---|
-| Wie sehen die Kosten über der Ankunft ohne Reserve aus? | Sägezahn: 27,0 bei 6:55, 35,2 bei 7:05, 64,2 schon bei 7:06, danach wieder fallend bis 38,6 bei 7:41, ab 8:05 (125,2) durch den Termin steil. |
+| Wie sehen die Kosten über der Ankunft ohne Reserve aus? | Sägezahn: 27,0 bei 6:55, 35,2 bei 7:05, 64,2 schon bei 7:06, danach wieder fallend bis 38,6 bei 7:41, dann steigend auf 125,2 bei 8:05 und 244,2 bei 8:06 (Termin). |
 | Was bringt die Reserve im Standardfall? | Praxisregel (7:05) 35,2; beste Ankunft ohne Reserve (6:57) 26,8; Ankunft 7:05 mit **21 min Reserve** 19,1: 29,0 % weniger als die beste Ankunft ohne Reserve und 45,9 % weniger als die Praxisregel. |
 | Bleibt die Ankunft, wenn die Verspätungen länger werden? | Ja für *μ* = 3, 5, 10, 20, 40, 60: immer 7:05, Reserve 9, 14, 21, 29, 51, 80 min. Die Ersparnis gegenüber der besten Ankunft ohne Reserve liegt bei diesen Werten zwischen 19,5 und 29,0 %. |
-| Liegt die optimale Ankunft immer genau vor einem Anschluss? | Im Raster Takt 30/60/120, Abfahrtsminute 0 bis 55, *μ* 3/10/20/40/60, Reservepreis 0,1/0,3/0,6 (540 Fälle): in 532 Fällen 10 min vor einer Abfahrt. In den 8 anderen (Takt 30, Preis 0,6) lohnt keine Reserve, und die Ankunft liegt mit mehr Puffer davor. |
-| Woran hängt die Uhrzeit? | An „Schlaf endet“: 6:00 → 6:05, 6:30 und 7:00 → 7:05, 7:30 und 8:00 → 8:05 (Standardfall). Die Uhrzeit ist ein Ergebnis dieser Annahme. |
+| Liegt die optimale Ankunft immer genau vor einem Anschluss? | Im Raster Takt 30/60/120, Abfahrtsminute 0 bis 55, *μ* 3/10/20/40/60, Reservepreis 0,1/0,3/0,6 (540 Fälle): in 532 Fällen 10 min vor einer Abfahrt. In den 8 anderen (Takt 30, Preis 0,6) lohnt keine Reserve, und die Ankunft liegt mit mehr Puffer davor. Beim Takt 30 wiederholen sich die Abfahrtsminuten ab 30: Verschieden sind 450 Fälle, darunter 4 dieser anderen. |
+| Woran hängt die Uhrzeit? | Unter anderem an „Schlaf endet“: 6:00 → 6:05, 6:30 und 7:00 → 7:05, 7:30 und 8:00 → 8:05 (Standardfall). Die Uhrzeit ist ein Ergebnis dieser Annahme. |
 | Wie eindeutig ist die Uhrzeit? | Ohne Schlafposten kosten 6:05 (19,04) und 7:05 (19,06) fast dasselbe; die App weist dann darauf hin. |
-| Wo versagt die Praxisregel? | Bei Schlafende 7:30 ist sie 8:05 (Abfahrt 8:15, Ziel genau um 9:00, kein Puffer zum Termin): 125,2. |
+| Wo versagt die Praxisregel? | Bei Schlaf-Ende 7:30 ist sie 8:05 (Abfahrt 8:15, Ziel genau um 9:00, kein Puffer zum Termin): 125,2. |
 | Wann lohnt die Reserve? | Standardfall, Preis 0,1 / 0,3 / 0,6 / 0,8 / 1,0: Reserve 31 / 21 / 14 / 5 / 0 min. Der größte Preis (Raster in 0,05-Schritten), bei dem noch Reserve lohnt, liegt für *μ* = 3 bis 40 zwischen 0,75 und 0,85, für *μ* = 60 bei 0,45. |
 | Hängt der Nutzen an der Pünktlichkeit? | Ja. Bei *μ* = 20 spart die Reserve gegenüber der besten Ankunft ohne Reserve 26,8 % (20 % pünktlich), 24,6 % (50 %) und 5,7 % (80 %). |
-| Zweistundentakt | Bei *T* = 120 liegt die Ankunft für *μ* = 5 bis 60 bei 8:05 mit Reserve 23, 42, 72, 117, 156 min; die Praxisregel (ohne Reserve) kostet dort 240 bis 257, weil jede Verspätung zum verpassten Termin führt. Ein Raster nur bis 60 min würde bei *μ* = 40 fälschlich 6:05 zeigen. |
+| Zweistundentakt | Bei *T* = 120 liegt die Ankunft für jedes ganze *μ* von 5 bis 60 bei 8:05 (für *μ* = 5, 10, 20, 40, 60 mit Reserve 23, 42, 72, 117, 156 min); die Praxisregel (ohne Reserve) kostet dort 240 bis 257, weil jede Verspätung zum verpassten Termin führt. Ein Raster nur bis 60 min würde bei *μ* = 40 fälschlich 6:05 zeigen. |
 | Lage des Anschlusses | Bei *μ* = 20 wandert die Ankunft mit der Abfahrtsminute (0 bis 50 → 6:50 bis 7:40) und die Kosten liegen zwischen 24,5 und 31,0. |
-| Reserve ohne Preis | Es gibt kein Optimum: Die App zeigt das Ende des Rasters (180 min) und sagt das. |
+| Reserve ohne Preis | Im Standardfall gibt es kein Optimum: Die App zeigt das Ende des Rasters (180 min) und sagt das. In manchen Einstellungen ist auch umsonst keine Reserve am günstigsten. Dafür muss die Verspätung Ankünfte hinter das Planungsfenster (8:30) in günstigere Zeiten schieben; allein reicht das nicht immer. Beispiel ohne Reserve: Abfahrt zur Minute 0, 10 % pünktlich, *μ* = 3, Schlaf 2,0 bis 8:00, früh und Termin ohne Gewicht: 27,3 ohne Reserve, 30,0 mit 180 min. |
 
 ## Tab „Wo im Zug?“: am Anfang, an den Grenzen oder am Ende?
 
@@ -53,7 +53,7 @@ Ein eigenes Modell: 12 Abschnitte (600 min Fahrzeit), Störungen je Abschnitt un
 
 * **Ohne Klippen** gehört die Reserve so weit nach hinten wie möglich: Auf jedem Störungsverlauf ist keine andere Verteilung mit gleichem Budget und gleicher Aufholgrenze besser (Argument im 📐-Expander, an gezogenen Verläufen geprüft). Im Standardfall (40 min, Aufholgrenze 15 %) wird das Fenster in 3,3 % der Fahrten verfehlt, mit der Praxisregel in 7,8 %.
 * **Mit beiden Klippen** (Schwelle 10 min und Zuschlag 30 min an den Grenzen; Puffer 15 min und 60 min bis zum Ende der Sperre): ohne Reserve 58,3 %, Praxisregel 27,6 %, „hinten“ 35,4 %, beste gefundene Verteilung **18,4 %**. Ein Teil der Reserve liegt dann vor den Klippen.
-* **Wie allgemein ist das?** In 36 Einstellungen (Aufholgrenze 10/15/25/40 %, Budget 20/40/60 min, Grenzklippe, Sperrklippe oder beide) liegt die beste gefundene Verteilung in 33 weiter vorn als „hinten“ und ist besser. In den 3 übrigen (60 min bei 10 %) ist jeder Abschnitt voll und es gibt nichts zu wählen. Die Praxisregel schlägt „hinten“ in 29 der 36.
+* **Wie allgemein ist das?** In 36 Einstellungen (Aufholgrenze 10/15/25/40 %, Budget 20/40/60 min, Grenzklippe, Sperrklippe oder beide, Klippenwerte wie oben) liegt die beste gefundene Verteilung in 33 weiter vorn als „hinten“ und ist besser. In den 3 übrigen (60 min bei 10 %) ist jeder Abschnitt voll und es gibt nichts zu wählen. Die Praxisregel schlägt „hinten“ in 29 der 36.
 * **Die Größe des Effekts hängt an den angenommenen Klippenwerten.** Die beste Verteilung ist durch Tauschsuche gefunden, nicht als optimal bewiesen.
 
 ## Abgrenzung zu Nachbar-Demos
@@ -86,8 +86,8 @@ Ein eigenes Modell: 12 Abschnitte (600 min Fahrzeit), Störungen je Abschnitt un
 
 **Bekannte Probleme und Unsicherheiten**
 
-- Die optimale Ankunft ist ein Ergebnis der Annahmen: Schlafende, Takt, Abfahrtsminute und Gewichte können die Uhrzeit ändern.
-- Bei Reservepreis 0 gibt es kein Optimum; dann zeigt die App das Ende des Rasters an und sagt das.
+- Die optimale Ankunft ist ein Ergebnis der Annahmen: Schlaf-Ende, Takt, Abfahrtsminute und Gewichte können die Uhrzeit ändern.
+- Bei Reservepreis 0 ist entweder die größte Reserve des Rasters am günstigsten (dann gibt es kein Optimum; die App zeigt das Ende des Rasters an und sagt das) oder gar keine Reserve. Das Zweite setzt voraus, dass die Verspätung Ankünfte hinter das Planungsfenster in günstigere Zeiten schiebt.
 - Die beste Verteilung im Tab „Wo im Zug?“ ist durch Tauschsuche gefunden, nicht als optimal bewiesen (mit Klippen ist das Problem nicht konvex).
 - Die Demo ist nur an erfundenen Beispielen geprüft.
 
@@ -97,16 +97,15 @@ Ein eigenes Modell: 12 Abschnitte (600 min Fahrzeit), Störungen je Abschnitt un
 * Die Praxisregel ist 7:05 (ohne Reserve), nicht 8:05.
 * Der Plan nannte 22 bis 29 % Ersparnis: Über alle ganzen *μ* von 3 bis 40 sind es 22,7 bis 29,4 %, bei *μ* = 60 nur 19,5 %.
 * Die Schwelle des Reservepreises (0,75 bis 0,85) gilt nur bis *μ* = 40; bei *μ* = 60 liegt sie bei 0,45.
-* Die 5-%-Regel des Plans ist nicht aufgenommen (Einzelfall).
 * Eine Ankunft bei 6:05 und eine bei 7:05 sind ohne Schlafposten fast gleich teuer; die App weist auf solche Fast-Gleichstände hin.
 
 ## Tests
 
-`pytest tests/` (161 Tests, rund zwei Minuten):
+`pytest tests/` (165 Tests):
 
 * **Einheiten von Hand:** Abfahrtsregel, Kostenposten (37,5 / 80 / 195 / 215), Verteilung, Erwartung, Gleichstandsregel, Praxisregel, Klippen und Reserve je Abschnitt.
 * **Orakel:** (1) Summe über eine lange Verteilung mit Abfahrtsliste; (2) geschlossene Formel: eine Reserve wirkt wie ein höherer Anteil pünktlicher Fahrten, daraus das optimale *ρ* je Ankunft; so wird das ganze gemeinsame Optimum ohne Raster über *ρ* nachgerechnet; (3) Verteilung als Wörterbuch in reinem Python für die Strecke; (4) alle 4368 Verteilungen bei kleinem Budget gegen die Tauschsuche; (5) Simulation.
-* **Eigenschaften und Zweige**, Presets, Layout, AppTest-Rauchtests, Randfälle, jede Zahl dieser README.
+* **Eigenschaften und Zweige**, Presets, Layout, AppTest-Rauchtests, Randfälle, die Zahlen der Befunde dieser README.
 
 ## Dateistruktur
 

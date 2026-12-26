@@ -115,6 +115,20 @@ def test_ohne_schlafposten_sind_zwei_ankuenfte_fast_gleich():
     assert A.fast_gleich_gut(Scenario(), A.optimum(Scenario())) is None
 
 
+def test_optimum_ab_sechs_bleibt_bei_hoeherem_fruehgewicht():
+    """Hilfetext des Reglers: Liegt die optimale Ankunft ab 6:00, bleibt sie bei höherem Wert dieselbe."""
+    n = 0
+    for s in _raster():
+        o = A.optimum(replace(s, frueh=0.0))
+        if o.p < C.FRUEH_GRENZE:
+            continue
+        for frueh in (C.FRUEH_STEP, C.FRUEH_MAX):
+            hoeher = A.optimum(replace(s, frueh=frueh))
+            assert (hoeher.p, hoeher.rho) == (o.p, o.rho), (s, frueh)
+        n += 1
+    assert n > 0
+
+
 def test_fruehgewicht_wirkt_vor_sechs():
     s = Scenario(schlafende=360, frueh=0.0)
     assert A.kosten(350, replace(s, frueh=4.0)) - A.kosten(350, s) == 40

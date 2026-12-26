@@ -104,11 +104,12 @@ def waehle(werte: np.ndarray, ps: np.ndarray, rhos: np.ndarray) -> tuple[int, in
 def optimum(s: Scenario, rho_max: int = C.RHO_MAX, werte: np.ndarray | None = None) -> Optimum:
     """Gemeinsames Optimum über Planankunft (Fenster) und Reserve (0..rho_max), Schrittweite 1 min.
 
-    Bei Reservepreis 0 ist mehr Reserve nie schlechter; dann gibt es kein inneres Optimum, und die größte Reserve des Rasters
-    wird mit Randkennzeichen gemeldet (kein Tie-Break)."""
+    Ist bei Reservepreis 0 die größte Reserve des Rasters am günstigsten, gibt es kein inneres Optimum; sie wird mit
+    Randkennzeichen gemeldet (kein Tie-Break). Sonst schiebt die Verspätung Ankünfte hinter das Planungsfenster in günstigere
+    Zeiten; dann gilt wie bei jedem Preis das Minimum der Tabelle."""
     ps, rhos = fenster(), np.arange(rho_max + 1)
     werte = tabelle(s, ps, rhos) if werte is None else werte
-    if s.g <= 0:
+    if s.g <= 0 and werte[:, rho_max].min() <= werte.min() + C.TIE_TOL:
         spalte = werte[:, rho_max]
         best = spalte.min()
         gleiche = np.nonzero(spalte <= best + C.TIE_TOL)[0]

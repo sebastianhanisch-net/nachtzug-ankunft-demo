@@ -117,7 +117,7 @@ with st.sidebar:
     g = st.select_slider("Preis einer Reserveminute", options=list(C.G_OPTIONEN), key="g_select", format_func=lambda v: zahl(v, 2),
                          help="Eine Reserveminute verlängert den Fahrplan (Abfahrt früher). 1,00 = so teuer wie eine Minute Warten am Knoten.")
     frueh = st.slider("Früh ankommen (vor 6:00), je Minute", *bounds("frueh_slider"), step=C.FRUEH_STEP, key="frueh_slider", format="%.1f",
-                      help="Wirkt nur auf Ankünfte vor 6:00: In der Kurve links sichtbar; die optimale Ankunft ändert es nur selten.")
+                      help="Wirkt nur auf Ankünfte vor 6:00: In der Kurve links sichtbar. Liegt die optimale Ankunft ab 6:00, bleibt sie bei höherem Wert dieselbe.")
     ende = st.select_slider("Schlaf endet um", options=list(C.SCHLAFENDE_OPTIONEN), key="ende_select", format_func=uhr,
                             help="Bis zu dieser Uhrzeit zählt jede frühere Ankunft als verlorener Schlaf.")
     schlaf = st.slider("Verlorener Schlaf, je Minute", *bounds("schlaf_slider"), step=C.SCHLAF_STEP, key="schlaf_slider", format="%.2f")
@@ -151,7 +151,7 @@ with tab_wann:
         spalte.metric(name, zahl(wert), delta=text_d, delta_color=farbe_d)
     st.caption(
         f"Erwartete Kosten je Fahrgast in Warteminuten. Ankunft nur optimiert: {uhr(nur.p)} ohne Reserve. Gemeinsam optimiert: "
-        f"Ankunft **{uhr(gem.p)}** mit **{gem.rho} min** Reserve. Praxisregel: Mindestumsteigezeit vor der ersten Abfahrt nach dem Schlafende, keine Reserve. "
+        f"Ankunft **{uhr(gem.p)}** mit **{gem.rho} min** Reserve. Praxisregel: Mindestumsteigezeit vor der ersten Abfahrt nach dem Schlaf-Ende, keine Reserve. "
         f"Mittlere Verspätung im Modell: {zahl(mean_delay(mu, puenkt / 100))} min."
     )
     hinweis = praxis_hinweis(settings.szenario(), praxis, gem)
@@ -203,7 +203,7 @@ with tab_wann:
     getattr(st, art)(text)
 
     st.markdown("## 🔬 Woran hängt das?")
-    st.markdown("**Schlafende** (alle anderen Einstellungen bleiben)")
+    st.markdown("**Schlaf-Ende** (alle anderen Einstellungen bleiben)")
     rows_s = _sweep(settings, "schlafende", C.SCHLAFENDE_SWEEP)
     st.dataframe(
         [{"Schlaf endet": uhr(r["wert"]), "beste Ankunft": uhr(r["p"]), "Reserve (min)": r["rho"], "Kosten": zahl(r["kosten"]),
@@ -267,7 +267,7 @@ with tab_wo:
     opt, hinten, praxis_s = by["Beste gefundene Verteilung"], by["So weit hinten wie möglich"], by["Praxisregel (proportional zur Fahrzeit)"]
 
     n1, n2, n3 = st.columns(3)
-    n1.metric("Praxisregel: Fenster verfehlt", f"{zahl(100 * praxis_s['verfehlen'])} %", delta="Referenz", delta_color="off")
+    n1.metric("Praxisregel (proportional): Fenster verfehlt", f"{zahl(100 * praxis_s['verfehlen'])} %", delta="Referenz", delta_color="off")
     for spalte, name, zeile in ((n2, "So weit hinten wie möglich", hinten), (n3, "Beste gefundene Verteilung", opt)):
         punkte = zahl(100 * (zeile["verfehlen"] - praxis_s["verfehlen"]))
         spalte.metric(name, f"{zahl(100 * zeile['verfehlen'])} %", delta=f"{punkte} Punkte", delta_color="off" if punkte == "0,0" else "inverse")
@@ -289,7 +289,7 @@ st.markdown("---")
 with st.expander("🔧 Wie wir das erreichen – vollständiger Methodenvergleich"):
     st.markdown(
         """
-**Ankunftsfrage (Tab 1).** (1) **Praxisregel:** Ankunft die Mindestumsteigezeit vor der ersten Abfahrt nach dem Schlafende, keine Reserve.
+**Ankunftsfrage (Tab 1).** (1) **Praxisregel:** Ankunft die Mindestumsteigezeit vor der ersten Abfahrt nach dem Schlaf-Ende, keine Reserve.
 (2) **Nur Ankunft optimiert:** beste Planankunft im Fenster 5:30 bis 8:30, Reserve 0. (3) **Ankunft und Reserve gemeinsam:** beste Kombination aus
 Planankunft und Reserve 0 bis 180 min, beides in 1-min-Schritten, mit exakter Erwartung. (4) **Simulation** als Probe: gezogene Verspätungen statt Formel.
 
@@ -325,7 +325,7 @@ with st.expander("📐 Mathematische Formulierung"):
 | *A* | tatsächliche Ankunft |
 | *D(A)* | erste Abfahrt ≥ *A* + *m* |
 | *w*<sub>F</sub>, *w*<sub>S</sub>, *w*<sub>T</sub>, *γ* | Gewichte für früh, Schlaf, Termin und Reserveminute |
-| *S, Z, F* | Schlafende, Termin, Weiterfahrt |
+| *S, Z, F* | Schlaf-Ende, Termin, Weiterfahrt |
 """,
         unsafe_allow_html=True,
     )
@@ -338,14 +338,17 @@ with st.expander("📐 Mathematische Formulierung"):
 1 − (1 − π)·$q^{\\rho}$ (mit *q* = 1 − 1/*μ*). Bei festem *P* ist damit
 """
     )
-    st.latex(r"\mathbb{E}[k] = k(P) + (1-\pi)\,q^{\rho}\,\big(h(P) - k(P)\big) + \gamma\,\rho,\qquad h(P) = \mathbb{E}\,[k(P + Y)],\; \Pr(Y=j) = (1-q)\,q^{j-1},\; j \ge 1")
+    st.latex(r"""\begin{gathered}
+\mathbb{E}[k(A)] + \gamma\,\rho = k(P) + (1-\pi)\,q^{\rho}\,\big(h(P) - k(P)\big) + \gamma\,\rho \\
+h(P) = \mathbb{E}\,[k(P + Y)],\quad \Pr(Y=j) = (1-q)\,q^{j-1},\; j \ge 1
+\end{gathered}""")
     st.markdown(
         """
-Die Funktion ist in *ρ* konvex, solange *h(P) > k(P)*; das optimale *ρ* ist dann die Stelle, an der der Nutzen der letzten Minute gleich ihrem Preis *γ* ist.
-In *P* ist sie ein Sägezahn: innerhalb eines Takts sinkt die Wartezeit, an der Abfahrt springt sie um eine Taktperiode.
+Die Funktion ist in *ρ* konvex, solange *h(P) > k(P)*; das beste *ρ* in ganzen Minuten ist dann die erste Stelle, ab der eine weitere Minute nicht mehr bringt, als sie kostet (*γ*); gesucht wird bis 180 min.
+In *P* ist *k(P)* ein Sägezahn: Die Wartezeit sinkt mit jeder Minute späterer Ankunft, solange der Anschluss erreichbar ist. Eine Minute nach der letzten passenden Ankunft (Mindestumsteigezeit vor der Abfahrt) ist er verpasst, und erst die Abfahrt eine Taktperiode später ist erreichbar.
 
 **Strecke.** Verspätung nach Abschnitt *i*: *Aᵢ = max(0, Aᵢ₋₁ + dᵢ − aᵢ)* mit der Störung *dᵢ* und der Reserve *aᵢ*; an den Klippen kommt ein Sprung dazu. Gesucht sind *aᵢ* mit Σ *aᵢ* = Budget und *aᵢ* ≤ Aufholgrenze,
-die P(*A₁₂* > Fenster) minimieren. Ohne Klippen ist „so weit hinten wie möglich“ auf jedem Störungsverlauf optimal: Die Endverspätung ist das Maximum der
+die P(*A₁₂* > Fenster) minimieren. Ohne Klippen ist „so weit hinten wie möglich“ auf jedem Störungsverlauf optimal: Die Endverspätung ist das Maximum aus null und den
 Teilsummen ab einem Abschnitt bis zum Ende, und diese Teilsummen werden mit Reserve am Ende am stärksten gekürzt.
 """
     )
