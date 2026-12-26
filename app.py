@@ -88,15 +88,16 @@ Alle Zahlen beruhen auf **Annahmen**, nicht auf Messungen. Weiter unten stehen d
 """
 )
 
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/nachtzug-ankunft-erklaert.json, nicht von Hand ändern)
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Wer mit dem Nachtzug reist, möchte ausschlafen und trotzdem pünktlich weiterkommen. Am Knoten fährt der Anschlusszug nur in festen Abständen: Wer ihn knapp verpasst, wartet bis zum nächsten.
-Darum ist die beste Ankunftszeit nicht einfach die späteste, die noch reicht. Ein Puffer im Fahrplan fängt Verspätungen ab, kostet aber eine frühere Abfahrt.
-Die Demo wägt beides gegeneinander ab. Im zweiten Tab geht es darum, an welcher Stelle der Strecke der Puffer den größten Nutzen hat.
-Alle Werte sind ausgedacht und sollen zum Ausprobieren einladen, nicht eine Fahrplanauskunft ersetzen.
-"""
+Ein Nachtzug soll nicht zu früh ankommen, weil die Fahrgäste noch schlafen, und nicht zu spät, weil sie Termine haben. Am Umsteigebahnhof fährt der Anschlusszug nur in festen Abständen. Kommt der Nachtzug knapp vor einer Abfahrt an, ist die Wartezeit klein, doch schon eine kleine Verspätung kann den Anschluss kosten. Dagegen hilft Luft im Fahrplan, die **Fahrzeitreserve**: Der Zug fährt früher ab und kann Verspätung aufholen. Diese Demo sucht Ankunftszeit und Reserve gemeinsam. Der zweite Tab fragt in einem eigenen Modell, auf welchem Stück der Strecke eine feste Reserve liegen sollte. Alle Zeiten, Verspätungen und Gewichte sind angenommen. Die Demo zeigt Zusammenhänge und ist kein Fahrplan.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/nachtzug-ankunft-erklaert.html)
+        """
     )
+# erklaerseite:einfach:end
 
 st.caption("🔗 Die Adresszeile oben spiegelt die Einstellungen der Seitenleiste wider – einfach kopieren, um ein Szenario zu teilen.")
 
@@ -313,22 +314,27 @@ durch Tauschsuche gefundene Verteilung (vier Startpunkte, Tausche von 5 und dann
     )
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/nachtzug-ankunft-erklaert.json, nicht von Hand ändern)
     st.markdown(
-        """
-**Gegeben** sind Takt *T*, Abfahrtsminute *c*, Mindestumsteigezeit *m*, die Verteilung der Verspätung *d* und die Gewichte. **Gesucht** sind Planankunft *P* und Reserve *ρ*.
+        r"""
+**Lesehilfe.** Gegeben sind der Takt der Anschlusszüge, die Verteilung der Verspätung und die Gewichte für frühes Ankommen, verlorenen Schlaf, den Termin und die Reserve. Gesucht sind die planmäßige Ankunft und die Reserve mit den kleinsten erwarteten Kosten.
 
 | Symbol | Bedeutung |
 |---|---|
-| *P* | planmäßige Ankunft am Knoten (Minuten nach Mitternacht) |
-| *ρ* | Fahrzeitreserve in Minuten |
-| *d* | Verspätung ohne Reserve; 0 mit Anteil *π*, sonst geometrisch auf 1, 2, … mit Mittel *μ* |
-| *A* | tatsächliche Ankunft |
-| *D(A)* | erste Abfahrt ≥ *A* + *m* |
-| *w*<sub>F</sub>, *w*<sub>S</sub>, *w*<sub>T</sub>, *γ* | Gewichte für früh, Schlaf, Termin und Reserveminute |
-| *S, Z, F* | Schlaf-Ende, Termin, Weiterfahrt |
-""",
-        unsafe_allow_html=True,
+| $P$ | planmäßige Ankunft am Umsteigebahnhof |
+| $\rho$ | Fahrzeitreserve in Minuten |
+| $d$, $A$ | Verspätung ohne Reserve; tatsächliche Ankunft |
+| $\pi$, $\mu$ | Anteil pünktlicher Fahrten; mittlere Verspätung der übrigen |
+| $D(A)$ | erste Abfahrt, die nach der Ankunft mit Umsteigezeit erreichbar ist |
+| $S$, $Z$, $F$ | Schlaf-Ende, Termin, Weiterfahrt |
+| $w_F$, $w_S$, $w_T$ | Gewichte für früh, Schlaf und Termin |
+| $\gamma$ | Preis einer Reserveminute |
+| $k(A)$, $h(P)$ | Kosten einer Ankunft; erwartete Kosten, wenn der Zug verspätet ist |
+
+[Schritt für Schritt erklärt, mit Modell und Formeln](https://sebastianhanisch.net/nachtzug-ankunft-erklaert.html#fachleute)
+        """
     )
+    # erklaerseite:lesehilfe:end
     st.latex(r"A = P + \max(0,\, d - \rho)")
     st.latex(r"k(A) = \big(D(A) - A\big) + w_F\,\max(0, 360 - A) + w_S\,\max(0, S - A) + w_T\,\max(0, D(A) + F - Z)")
     st.latex(r"\min_{P,\,\rho}\; \mathbb{E}\,[k(A)] + \gamma\,\rho")
